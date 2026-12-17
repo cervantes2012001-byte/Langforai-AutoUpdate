@@ -17,12 +17,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Langforai
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
       - name: Checkout upstream LangGPT
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: langgptai/LangGPT
           ref: main
@@ -105,7 +105,7 @@ jobs:
           sha256sum dist/langforai-plugin.zip > dist/langforai-plugin.zip.sha256
 
       - name: Upload package artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: langforai-plugin-${{ steps.upstream.outputs.sha }}
           path: |
@@ -116,7 +116,7 @@ jobs:
 
       - name: Create GitHub Release when upstream changed
         if: steps.changes.outputs.changed == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: upstream-${{ steps.upstream.outputs.sha }}
           name: "Langforai upstream sync ${{ steps.upstream.outputs.sha }}"
