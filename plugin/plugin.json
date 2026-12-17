@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": { "name": "Frank Chang" },
+  "description": "Traditional Chinese LangGPT structured prompt engineering assistant.",
+  "name": "langforai",
+  "version": "0.1.1",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/langgptai/LangGPT",
+  "repository": "https://github.com/cervantes2012001-byte/Langforai-AutoUpdate",
+  "keywords": ["LangGPT", "prompt engineering", "structured prompts", "Meta-Prompt", "Traditional Chinese"]
+}
