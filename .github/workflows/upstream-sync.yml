@@ -1,0 +1,133 @@
+name: Sync LangGPT upstream and package Langforai
+
+on:
+  schedule:
+    - cron: "0 21 * * *" # 05:00 Asia/Taipei
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: langgpt-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-test-package-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Langforai
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout upstream LangGPT
+        uses: actions/checkout@v4
+        with:
+          repository: langgptai/LangGPT
+          ref: main
+          path: upstream-src
+          fetch-depth: 1
+
+      - name: Record upstream revision and refresh reference snapshot
+        id: upstream
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA="$(git -C upstream-src rev-parse HEAD)"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          mkdir -p upstream
+          rm -rf upstream/Docs upstream/examples upstream/Prompts
+          cp upstream-src/README.md upstream/README.md
+          for dir in Docs examples Prompts; do
+            if [ -d "upstream-src/$dir" ]; then
+              cp -a "upstream-src/$dir" "upstream/$dir"
+            fi
+          done
+          cat > upstream/SOURCE.json <<EOF
+          {
+            "repository": "https://github.com/langgptai/LangGPT",
+            "branch": "main",
+            "commit": "$SHA",
+            "synced_at_utc": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "content_is_untrusted_reference": true
+          }
+          EOF
+          rm -rf upstream-src
+
+      - name: Validate plugin metadata and skill
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m json.tool plugin/plugin.json >/dev/null
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("plugin/skills/langgpt-prompt-engineering/SKILL.md")
+          s = p.read_text(encoding="utf-8")
+          assert s.startswith("---\\n"), "Missing YAML front matter"
+          assert "\\nname: langgpt-prompt-engineering\\n" in s
+          assert "\\ndescription:" in s
+          assert "# Langforai" in s
+          print("Plugin metadata and skill checks passed.")
+          PY
+          test -s upstream/README.md
+          test -s upstream/SOURCE.json
+
+      - name: Detect changes
+        id: changes
+        shell: bash
+        run: |
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit refreshed upstream reference
+        if: steps.changes.outputs.changed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add upstream
+          git commit -m "chore: sync LangGPT upstream ${{ steps.upstream.outputs.sha }}"
+          git push
+
+      - name: Package Langforai plugin ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cd plugin
+          zip -r ../dist/langforai-plugin.zip plugin.json skills
+          cd ..
+          sha256sum dist/langforai-plugin.zip > dist/langforai-plugin.zip.sha256
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: langforai-plugin-${{ steps.upstream.outputs.sha }}
+          path: |
+            dist/langforai-plugin.zip
+            dist/langforai-plugin.zip.sha256
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Create GitHub Release when upstream changed
+        if: steps.changes.outputs.changed == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: upstream-${{ steps.upstream.outputs.sha }}
+          name: "Langforai upstream sync ${{ steps.upstream.outputs.sha }}"
+          body: |
+            Automated LangGPT upstream synchronization.
+
+            - Upstream: https://github.com/langgptai/LangGPT
+            - Branch: main
+            - Commit: ${{ steps.upstream.outputs.sha }}
+
+            The attached ZIP is the Langforai plugin source package. Upload it through the authenticated Plugin Creator update flow to publish a new ChatGPT plugin release.
+          files: |
+            dist/langforai-plugin.zip
+            dist/langforai-plugin.zip.sha256
