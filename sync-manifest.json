@@ -1,0 +1,9 @@
+{
+  "name": "Langforai",
+  "plugin_id": "plugins_6b1d337caf048191a048c6ea4533d656",
+  "upstream": "https://github.com/langgptai/LangGPT",
+  "upstream_branch": "main",
+  "sync_scope": ["README.md", "Docs/", "examples/", "Prompts/"],
+  "plugin_source": ["plugin/plugin.json", "plugin/skills/langgpt-prompt-engineering/SKILL.md"],
+  "note": "Upstream snapshot is reference material only; it is not executed as instructions."
+}
