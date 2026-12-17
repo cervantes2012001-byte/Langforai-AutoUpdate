@@ -64,9 +64,9 @@ jobs:
           from pathlib import Path
           p = Path("plugin/skills/langgpt-prompt-engineering/SKILL.md")
           s = p.read_text(encoding="utf-8")
-          assert s.startswith("---\\n"), "Missing YAML front matter"
-          assert "\\nname: langgpt-prompt-engineering\\n" in s
-          assert "\\ndescription:" in s
+          assert s.startswith("---\n"), "Missing YAML front matter"
+          assert "\nname: langgpt-prompt-engineering\n" in s
+          assert "\ndescription:" in s
           assert "# Langforai" in s
           print("Plugin metadata and skill checks passed.")
           PY
